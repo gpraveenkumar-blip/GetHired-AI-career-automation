@@ -94,13 +94,22 @@ def render_resume_pdf(profile, content: Dict[str, Any], output_path: Path,
                                     color=colors.HexColor("#D1D5DB"), spaceAfter=2))
 
     for name in tpl.section_order:
-        if name == "summary" and content.get("summary"):
+        if name == "objective" and content.get("objective"):
+            section("Career Objective")
+            story.append(Paragraph(xml_esc(content["objective"]), styles["body"]))
+
+        elif name == "summary" and content.get("summary"):
             section("Professional Summary")
             story.append(Paragraph(xml_esc(content["summary"]), styles["body"]))
 
-        elif name == "skills" and content.get("skills"):
+        elif name == "skills" and (content.get("technical_skills") or content.get("skills")):
             section("Technical Skills")
-            story.append(Paragraph(xml_esc(tpl.skills_separator.join(content["skills"])), styles["body"]))
+            skills = content.get("technical_skills") or content.get("skills") or []
+            story.append(Paragraph(xml_esc(tpl.skills_separator.join(skills)), styles["body"]))
+
+        elif name == "soft_skills" and content.get("soft_skills"):
+            section("Soft Skills")
+            story.append(Paragraph(xml_esc(tpl.skills_separator.join(content["soft_skills"])), styles["body"]))
 
         elif name == "experience" and content.get("experience"):
             section("Experience")
@@ -108,6 +117,8 @@ def render_resume_pdf(profile, content: Dict[str, Any], output_path: Path,
                 title = xml_esc(role.get("title", ""))
                 company = role.get("company", "")
                 story.append(Paragraph(title + (f" — {xml_esc(company)}" if company else ""), styles["role"]))
+                if role.get("employment_type"):
+                    story.append(Paragraph(xml_esc(role["employment_type"]), styles["dates"]))
                 if role.get("dates"):
                     story.append(Paragraph(xml_esc(role["dates"]), styles["dates"]))
                 story.append(_bullets(role.get("bullets"), styles["bullet"]))
@@ -120,6 +131,13 @@ def render_resume_pdf(profile, content: Dict[str, Any], output_path: Path,
                 story.append(Paragraph(
                     title + (f" <font size=8 color='#4B5563'>| {xml_esc(', '.join(tech))}</font>" if tech else ""),
                     styles["role"]))
+                project_meta = " | ".join(x for x in (project.get("role"), project.get("duration")) if x)
+                if project_meta:
+                    story.append(Paragraph(xml_esc(project_meta), styles["dates"]))
+                if project.get("description"):
+                    story.append(Paragraph(xml_esc(project["description"]), styles["body"]))
+                if project.get("link"):
+                    story.append(Paragraph(xml_esc(project["link"]), styles["dates"]))
                 story.append(_bullets(project.get("bullets"), styles["bullet"]))
 
         elif name == "education" and content.get("education"):
@@ -141,6 +159,14 @@ def render_resume_pdf(profile, content: Dict[str, Any], output_path: Path,
         elif name == "achievements" and content.get("achievements"):
             section("Achievements")
             story.append(_bullets(content["achievements"], styles["bullet"]))
+
+        elif name == "workshops_presentations" and content.get("workshops_presentations"):
+            section("Workshops & Presentations")
+            story.append(_bullets(content["workshops_presentations"], styles["bullet"]))
+
+        elif name == "extracurricular" and content.get("extracurricular"):
+            section("Extracurricular Activities")
+            story.append(_bullets(content["extracurricular"], styles["bullet"]))
 
     doc.build(story)
     return output_path

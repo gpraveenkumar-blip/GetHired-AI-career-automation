@@ -197,7 +197,7 @@ def test_blank_skeleton_is_detected_as_incomplete():
 
     content = ResumeContent.model_validate(SKELETON)
     reason = _resume_completeness(content)
-    assert reason and "blank skeleton" in reason
+    assert reason and "no verifiable career information" in reason
 
 
 async def test_blank_skeleton_is_retried_then_reported():
@@ -210,5 +210,5 @@ async def test_blank_skeleton_is_retried_then_reported():
             schema=SCHEMA, model_cls=ResumeContent, semantic_check=_resume_completeness,
         )
     assert router.calls == 2
-    assert "blank skeleton" in exc.value.message
+    assert "no verifiable career information" in exc.value.message
     assert "Do not return empty strings" in router.prompts[1]

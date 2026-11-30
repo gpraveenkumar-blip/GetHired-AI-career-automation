@@ -32,6 +32,7 @@ class ExtractedExperience(BaseModel):
 
 class ExtractedProject(BaseModel):
     name: str = ""
+    role: Optional[str] = None
     description: Optional[str] = None
     highlights: List[str] = Field(default_factory=list)
     technologies: List[str] = Field(default_factory=list)
@@ -58,6 +59,7 @@ class ExtractedResume(BaseModel):
     portfolio_url: Optional[str] = None
     headline: Optional[str] = None
     summary: Optional[str] = None
+    career_objective: Optional[str] = None
     technical_skills: List[str] = Field(default_factory=list)
     soft_skills: List[str] = Field(default_factory=list)
     education: List[ExtractedEducation] = Field(default_factory=list)
@@ -65,6 +67,8 @@ class ExtractedResume(BaseModel):
     projects: List[ExtractedProject] = Field(default_factory=list)
     certifications: List[ExtractedCertification] = Field(default_factory=list)
     achievements: List[str] = Field(default_factory=list)
+    workshops_presentations: List[str] = Field(default_factory=list)
+    extracurricular: List[str] = Field(default_factory=list)
     target_roles: List[str] = Field(default_factory=list)
     experience_level: Optional[str] = None
     confidence: float = 0.0
@@ -80,6 +84,14 @@ class JobAnalysis(BaseModel):
     seniority: Optional[str] = None
     education_requirements: Optional[str] = None
 
+    # Categorised view of the same posting (Module 3).
+    mandatory_requirements: List[str] = Field(default_factory=list)
+    preferred_requirements: List[str] = Field(default_factory=list)
+    technical_skills: List[str] = Field(default_factory=list)
+    soft_skills: List[str] = Field(default_factory=list)
+    education: List[str] = Field(default_factory=list)
+    experience: List[str] = Field(default_factory=list)
+
 
 EXTRACTION_SCHEMA = {
     "type": "object",
@@ -93,13 +105,16 @@ EXTRACTION_SCHEMA = {
         "portfolio_url": {"type": ["string", "null"]},
         "headline": {"type": ["string", "null"]},
         "summary": {"type": ["string", "null"]},
+        "career_objective": {"type": ["string", "null"]},
         "technical_skills": {"type": "array", "items": {"type": "string"}},
         "soft_skills": {"type": "array", "items": {"type": "string"}},
         "education": {"type": "array", "items": {"type": "object"}},
         "experiences": {"type": "array", "items": {"type": "object"}},
-        "projects": {"type": "array", "items": {"type": "object"}},
+        "projects": {"type": "array", "items": {"type": "object", "properties": {"name": {"type": "string"}, "role": {"type": ["string", "null"]}, "description": {"type": ["string", "null"]}, "highlights": {"type": "array", "items": {"type": "string"}}, "technologies": {"type": "array", "items": {"type": "string"}}, "link": {"type": ["string", "null"]}, "start_date": {"type": ["string", "null"]}, "end_date": {"type": ["string", "null"]}}}},
         "certifications": {"type": "array", "items": {"type": "object"}},
         "achievements": {"type": "array", "items": {"type": "string"}},
+        "workshops_presentations": {"type": "array", "items": {"type": "string"}},
+        "extracurricular": {"type": "array", "items": {"type": "string"}},
         "target_roles": {"type": "array", "items": {"type": "string"}},
         "experience_level": {"type": ["string", "null"]},
     },

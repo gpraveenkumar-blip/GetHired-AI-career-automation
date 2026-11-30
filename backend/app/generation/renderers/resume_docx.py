@@ -78,13 +78,22 @@ def render_resume_docx(profile, content: Dict[str, Any], output_path: Path,
         run.font.color.rgb = accent
 
     for name_key in tpl.section_order:
-        if name_key == "summary" and content.get("summary"):
+        if name_key == "objective" and content.get("objective"):
+            section_heading("Career Objective")
+            doc.add_paragraph(content["objective"])
+
+        elif name_key == "summary" and content.get("summary"):
             section_heading("Professional Summary")
             doc.add_paragraph(content["summary"])
 
-        elif name_key == "skills" and content.get("skills"):
+        elif name_key == "skills" and (content.get("technical_skills") or content.get("skills")):
             section_heading("Technical Skills")
-            doc.add_paragraph(tpl.skills_separator.join(content["skills"]))
+            skills = content.get("technical_skills") or content.get("skills") or []
+            doc.add_paragraph(tpl.skills_separator.join(skills))
+
+        elif name_key == "soft_skills" and content.get("soft_skills"):
+            section_heading("Soft Skills")
+            doc.add_paragraph(tpl.skills_separator.join(content["soft_skills"]))
 
         elif name_key == "experience" and content.get("experience"):
             section_heading("Experience")
@@ -94,10 +103,11 @@ def render_resume_docx(profile, content: Dict[str, Any], output_path: Path,
                 run.bold = True
                 if role.get("company"):
                     paragraph.add_run(f" — {role['company']}").bold = True
-                if role.get("dates"):
+                role_meta = " | ".join(x for x in (role.get("employment_type"), role.get("dates")) if x)
+                if role_meta:
                     dates = doc.add_paragraph()
                     dates.paragraph_format.space_after = Pt(2)
-                    drun = dates.add_run(role["dates"])
+                    drun = dates.add_run(role_meta)
                     drun.font.size = Pt(tpl.body_size - 0.8)
                     drun.font.color.rgb = GREY
                 for item in role.get("bullets") or []:
@@ -113,6 +123,19 @@ def render_resume_docx(profile, content: Dict[str, Any], output_path: Path,
                     trun = paragraph.add_run(f" | {', '.join(tech)}")
                     trun.font.size = Pt(tpl.body_size - 0.8)
                     trun.font.color.rgb = GREY
+                project_meta = " | ".join(x for x in (project.get("role"), project.get("duration")) if x)
+                if project_meta:
+                    meta_para = doc.add_paragraph(project_meta)
+                    for r in meta_para.runs:
+                        r.font.size = Pt(tpl.body_size - 0.8)
+                        r.font.color.rgb = GREY
+                if project.get("description"):
+                    doc.add_paragraph(project["description"])
+                if project.get("link"):
+                    link_para = doc.add_paragraph()
+                    lrun = link_para.add_run(project["link"])
+                    lrun.font.size = Pt(tpl.body_size - 0.8)
+                    lrun.font.color.rgb = GREY
                 for item in project.get("bullets") or []:
                     bullet(item)
 
@@ -137,6 +160,16 @@ def render_resume_docx(profile, content: Dict[str, Any], output_path: Path,
         elif name_key == "achievements" and content.get("achievements"):
             section_heading("Achievements")
             for item in content["achievements"]:
+                bullet(item)
+
+        elif name_key == "workshops_presentations" and content.get("workshops_presentations"):
+            section_heading("Workshops & Presentations")
+            for item in content["workshops_presentations"]:
+                bullet(item)
+
+        elif name_key == "extracurricular" and content.get("extracurricular"):
+            section_heading("Extracurricular Activities")
+            for item in content["extracurricular"]:
                 bullet(item)
 
     doc.save(str(output_path))

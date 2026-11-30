@@ -72,3 +72,47 @@ async def test_cover_letter_null_greeting_gets_default(client, auth, profile, mo
         "company": "Northwind", "job_title": "Backend Engineer", "job_description": JD})
     assert response.status_code == 201, response.text
     assert response.json()["body"].startswith("Dear Hiring Manager,")
+
+
+def test_cover_letter_fact_guard_handles_numbers():
+    """Regression: _numbers() returns floats, which used to crash the join."""
+    from types import SimpleNamespace
+
+    from app.generation.fact_guard import verify_cover_letter
+
+    profile = SimpleNamespace(
+        headline="Engineer", summary="Built services handling 10k requests per day.",
+        technical_skills=["Python"], soft_skills=[], achievements=[],
+        experiences=[], projects=[], education=[], certifications=[],
+        target_roles=[], experience_level="experienced", full_name="T",
+        email=None, phone=None, location=None, linkedin=None, github=None,
+        portfolio_url=None, social_links={},
+    )
+    content = {"greeting": "Dear Hiring Manager,",
+               "paragraphs": ["At Acme I cut cost by 42% for Northwind.",
+                              "I build FastAPI services and would welcome a conversation."],
+               "closing": "Sincerely,", "signature": "T"}
+
+    issues = verify_cover_letter(content, profile, "Northwind", "Backend Engineer")
+    assert isinstance(issues, list)
+    assert all(isinstance(i, str) for i in issues)
+    assert any("42" in i for i in issues)
+
+
+async def test_cover_letter_with_unlisted_figure_still_generates(client, auth, profile,
+                                                                 mock_provider, monkeypatch):
+    from tests import conftest
+
+    payload = dict(conftest.COVER_LETTER_PAYLOAD)
+    payload["paragraphs"] = [
+        "I am applying for the Backend Engineer role at Northwind and cut cost by 42%.",
+        "My work on a provider-agnostic routing layer maps directly to your platform needs.",
+    ]
+    monkeypatch.setattr(conftest, "_payload_for", lambda request: payload)
+
+    response = await client.post("/api/v1/cover-letters/generate", headers=auth, json={
+        "company": "Northwind", "job_title": "Backend Engineer",
+        "job_description": JD})
+    assert response.status_code == 201, response.text
+    # The letter is still produced; the figure is reported as a warning, not a crash.
+    assert "42%" in response.json()["body"]

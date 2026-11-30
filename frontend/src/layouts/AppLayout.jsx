@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
+  BookOpen,
   Briefcase,
   Cpu,
   FileText,
@@ -8,6 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
+  MailOpen,
   Settings as SettingsIcon,
   Sparkles,
   User,
@@ -18,8 +20,10 @@ import { useAuth } from "../context/AuthContext.jsx";
 const NAV = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/profile", label: "Career Profile", icon: User },
+  { to: "/resume-guide", label: "Resume Writing Guide", icon: BookOpen },
   { to: "/resume", label: "Resume Builder", icon: FileText },
   { to: "/cover-letter", label: "Cover Letter", icon: Mail },
+  { to: "/emails", label: "Email Templates", icon: MailOpen },
   { to: "/portfolio", label: "Portfolio Builder", icon: Globe },
   { to: "/jobs", label: "Job Analyzer", icon: Briefcase },
   { to: "/providers", label: "AI Provider Settings", icon: Cpu },

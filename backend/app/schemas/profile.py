@@ -32,6 +32,7 @@ class ExperienceBase(BaseModel):
 
 class ProjectBase(BaseModel):
     name: str = Field(min_length=1, max_length=250)
+    role: Optional[str] = Field(default=None, max_length=160)
     description: Optional[str] = None
     highlights: List[str] = Field(default_factory=list)
     technologies: List[str] = Field(default_factory=list)
@@ -79,9 +80,12 @@ class CareerProfileBase(BaseModel):
     social_links: Dict[str, Any] = Field(default_factory=dict)
     headline: Optional[str] = Field(default=None, max_length=250)
     summary: Optional[str] = None
+    career_objective: Optional[str] = None
     technical_skills: List[str] = Field(default_factory=list)
     soft_skills: List[str] = Field(default_factory=list)
     achievements: List[str] = Field(default_factory=list)
+    workshops_presentations: List[str] = Field(default_factory=list)
+    extracurricular: List[str] = Field(default_factory=list)
     target_roles: List[str] = Field(default_factory=list)
     experience_level: Optional[str] = None
 

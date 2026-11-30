@@ -16,7 +16,10 @@ from app.models.user import User
 from app.schemas.common import Page
 from app.generation.renderers.templates import list_templates
 from app.schemas.generation import ResumeGenerateRequest, ResumeRead, ResumeTemplateRead
-from app.services import profile_service
+from app.schemas.tailoring import (
+    TailorApproveRequest, TailorApproveResponse, TailorPlanRequest, TailorProposalRead,
+)
+from app.services import profile_service, tailoring
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
@@ -25,8 +28,13 @@ router = APIRouter(prefix="/resumes", tags=["resumes"])
 async def generate_resume(payload: ResumeGenerateRequest, db: AsyncSession = Depends(get_db),
                           user: User = Depends(get_current_user)):
     profile = await profile_service.require_current_profile(db, user.id)
-    if not (profile.experiences or profile.projects):
-        raise ValidationError("Add at least one role or project to your profile before generating a resume.")
+    has_material = any((profile.experiences, profile.projects, profile.education,
+                        profile.technical_skills, profile.soft_skills, profile.certifications,
+                        profile.achievements, profile.workshops_presentations, profile.extracurricular))
+    if not has_material:
+        raise ValidationError(
+            "Add education, skills, certifications, projects, achievements or experience to your Career Profile before generating a resume."
+        )
     service = ResumeGenerationService(db)
     row = await service.generate(user.id, profile, payload)
     return ResumeRead.model_validate(row)
@@ -50,6 +58,33 @@ async def list_resumes(page: int = Query(1, ge=1), page_size: int = Query(20, ge
 @router.get("/templates", response_model=List[ResumeTemplateRead])
 async def resume_templates():
     return [ResumeTemplateRead(**item) for item in list_templates()]
+
+
+@router.post("/tailor/plan", response_model=TailorProposalRead, status_code=status.HTTP_201_CREATED)
+async def tailor_plan(payload: TailorPlanRequest, db: AsyncSession = Depends(get_db),
+                      user: User = Depends(get_current_user)):
+    """Propose a tailored rewrite. Nothing is saved as a resume until approved."""
+    return await tailoring.plan(db, user.id, payload)
+
+
+@router.get("/tailor/{proposal_id}", response_model=TailorProposalRead)
+async def get_tailor_proposal(proposal_id: str, db: AsyncSession = Depends(get_db),
+                              user: User = Depends(get_current_user)):
+    return tailoring.to_read(await tailoring.get(db, user.id, proposal_id))
+
+
+@router.post("/tailor/{proposal_id}/approve", response_model=TailorApproveResponse)
+async def approve_tailor_proposal(proposal_id: str, payload: TailorApproveRequest,
+                                  db: AsyncSession = Depends(get_db),
+                                  user: User = Depends(get_current_user)):
+    """Apply only the approved sections and save the resume as a new version."""
+    return TailorApproveResponse(**await tailoring.approve(db, user.id, proposal_id, payload))
+
+
+@router.post("/tailor/{proposal_id}/reject", response_model=TailorProposalRead)
+async def reject_tailor_proposal(proposal_id: str, db: AsyncSession = Depends(get_db),
+                                 user: User = Depends(get_current_user)):
+    return await tailoring.reject(db, user.id, proposal_id)
 
 
 @router.get("/{resume_id}", response_model=ResumeRead)

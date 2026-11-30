@@ -101,6 +101,9 @@ export const api = {
   // generation
   generateResume: (payload) => request("/resumes/generate", { method: "POST", body: payload }),
   resumeTemplates: () => request("/resumes/templates"),
+  tailorPlan: (payload) => request("/resumes/tailor/plan", { method: "POST", body: payload }),
+  approveTailor: (id, payload) => request(`/resumes/tailor/${id}/approve`, { method: "POST", body: payload }),
+  rejectTailor: (id) => request(`/resumes/tailor/${id}/reject`, { method: "POST" }),
   setResumeTemplate: (template) => request("/settings/resume-template", { method: "PUT", body: { template } }),
   listResumes: () => request("/resumes"),
   deleteResume: (id) => request(`/resumes/${id}`, { method: "DELETE" }),
@@ -122,7 +125,32 @@ export const api = {
   // jobs
   analyzeJob: (payload) => request("/jobs/analyze", { method: "POST", body: payload }),
   matchJob: (payload) => request("/jobs/match", { method: "POST", body: payload }),
+  gapPlan: (payload) => request("/jobs/gap-plan", { method: "POST", body: payload }),
+  requirementTable: (payload) => request("/jobs/requirements", { method: "POST", body: payload }),
+  applyGapPlan: (payload) => request("/jobs/gap-plan/apply", { method: "POST", body: payload }),
   listJobs: () => request("/jobs"),
+
+  // ATS scoring
+  scoreResume: (payload) => request("/ats/score", { method: "POST", body: payload }),
+  compareResumes: (payload) => request("/ats/compare", { method: "POST", body: payload }),
+
+  // Email templates
+  emailTemplates: () => request("/emails/templates"),
+  generateEmail: (payload) => request("/emails/generate", { method: "POST", body: payload }),
+  exportEmail: async (payload, format = "pdf") => {
+    const headers = { "Content-Type": "application/json" };
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const response = await fetch(`${API_BASE}/emails/export?format=${format}`, {
+      method: "POST", headers, body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      let message = "Email export failed";
+      try { message = (await response.json()).error?.message || message; } catch { /* no JSON error */ }
+      throw new ApiError(message, response.status);
+    }
+    return response.blob();
+  },
 
   // health
   health: () => request("/health"),

@@ -15,7 +15,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN useradd --create-home --uid 10001 appuser \
+# Normalise line endings: files authored on Windows arrive with CRLF, which
+# breaks the shebang in the entrypoint scripts.
+RUN sed -i 's/\r$//' /app/docker-entrypoint.sh /app/docker-worker.sh \
+    && chmod +x /app/docker-entrypoint.sh /app/docker-worker.sh \
+    && useradd --create-home --uid 10001 appuser \
     && mkdir -p /app/storage \
     && chown -R appuser:appuser /app
 USER appuser
@@ -25,4 +29,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -fsS http://localhost:8000/api/v1/health || exit 1
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"]
+CMD ["/app/docker-entrypoint.sh"]

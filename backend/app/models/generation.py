@@ -93,3 +93,24 @@ class BackgroundTask(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     error: Mapped[Optional[str]] = mapped_column(String(1000))
     external_id: Mapped[Optional[str]] = mapped_column(String(120))
     payload: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+
+
+class TailoringProposal(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    """A proposed resume rewrite awaiting explicit user approval."""
+
+    __tablename__ = "tailoring_proposals"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    job_description_id: Mapped[Optional[str]] = mapped_column(
+        ForeignKey("job_descriptions.id", ondelete="SET NULL")
+    )
+    base_resume_id: Mapped[Optional[str]] = mapped_column(
+        ForeignKey("generated_resumes.id", ondelete="SET NULL")
+    )
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(250), nullable=False)
+    payload: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    provider_key: Mapped[Optional[str]] = mapped_column(String(60))
+    model_id: Mapped[Optional[str]] = mapped_column(String(200))
+    prompt_version: Mapped[Optional[str]] = mapped_column(String(40))
+    applied_resume_id: Mapped[Optional[str]] = mapped_column(String(36))

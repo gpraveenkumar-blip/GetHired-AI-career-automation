@@ -8,6 +8,7 @@ from app.models.generation import (
     GeneratedPortfolio,
     GeneratedResume,
     GenerationHistory,
+    TailoringProposal,
 )
 from app.models.user import User
 
@@ -27,5 +28,6 @@ __all__ = [
     "GeneratedPortfolio",
     "GeneratedResume",
     "GenerationHistory",
+    "TailoringProposal",
     "User",
 ]

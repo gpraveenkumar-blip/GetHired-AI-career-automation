@@ -39,12 +39,20 @@ def _resume_completeness(content) -> str | None:
     roles = [r for r in data.get("experience") or []
              if (r.get("title") or r.get("company")) and r.get("bullets")]
     projects = [p for p in data.get("projects") or [] if p.get("name") and p.get("bullets")]
-    if not roles and not projects:
-        return ("The resume you returned is empty or a blank skeleton. Fill every field from the "
-                "candidate profile: at least one role with title, company and bullets, and one project "
-                "with a name and bullets.")
-    # An empty summary is fine: it is backfilled from the profile after validation.
+    education = [e for e in data.get("education") or [] if e.get("institution")]
+    skills = data.get("technical_skills") or data.get("skills") or []
+    credentials = data.get("certifications") or []
+    achievements = data.get("achievements") or []
+    soft_skills = data.get("soft_skills") or []
+    activities = data.get("workshops_presentations") or data.get("extracurricular") or []
+    if not (roles or projects or education or skills or credentials or achievements or soft_skills or activities):
+        return ("The generated resume contains no verifiable career information. Add education, "
+                "skills, certifications, projects or experience to your Career Profile and retry.")
     return None
+
+
+def _norm_name(value) -> str:
+    return "".join(ch for ch in (value or "").lower() if ch.isalnum())
 
 
 class ResumeGenerationService:
@@ -68,7 +76,8 @@ class ResumeGenerationService:
             )
         return "", None
 
-    async def generate(self, user_id: str, profile, request: ResumeGenerateRequest) -> GeneratedResume:
+    async def produce(self, user_id: str, profile, request: ResumeGenerateRequest) -> dict:
+        """Generate validated content without saving or rendering anything."""
         started = time.perf_counter()
         job_text, job_id = await self._job_text(user_id, request)
         analyzer = JobAnalyzer(self.router)
@@ -91,6 +100,7 @@ class ResumeGenerationService:
         )
 
         ranked = rank_projects(profile, analysis.keywords or analysis.required_skills, limit=4)
+        links_by_name = {_norm_name(p.name): p.link for p in (profile.projects or []) if p.link}
         skills = rank_skills(profile, analysis.keywords or analysis.required_skills)[:24]
 
         prompt = get_resume_prompt(request.role_type)
@@ -113,23 +123,58 @@ class ResumeGenerationService:
             model_override=request.model, semantic_check=_resume_completeness,
         )
         payload, issues = verify_resume_content(content.model_dump(), profile)
-        # A free model may leave these blank; fall back to the candidate's own words.
+        # Keep v3-compatible fields populated for older pages and consumers.
         if not payload.get("headline"):
             payload["headline"] = profile.headline or (
                 (profile.target_roles or [""])[0] if profile.target_roles else "")
         if not payload.get("summary"):
             payload["summary"] = (profile.summary or "")[:600]
-        if not payload.get("experience") and not payload.get("projects"):
+        if not payload.get("technical_skills"):
+            payload["technical_skills"] = list(profile.technical_skills or [])
+        payload["skills"] = list(payload.get("technical_skills") or [])
+        # Restore project links the model may have dropped.
+        for project in payload.get("projects") or []:
+            if not project.get("link"):
+                project["link"] = links_by_name.get(_norm_name(project.get("name")))
+        if not (payload.get("experience") or payload.get("projects") or payload.get("education")
+                or payload.get("technical_skills") or payload.get("soft_skills")
+                or payload.get("certifications") or payload.get("achievements")
+                or payload.get("workshops_presentations") or payload.get("extracurricular")
+                or payload.get("objective") or payload.get("summary")):
             raise ValidationError(
                 "The generated resume had no verifiable content.",
                 details={
                     "removed_items": issues[:5],
-                    "hint": "Either your profile has no roles/projects, or the model produced content the "
-                            "fact guard could not verify. Try a stronger model for the resume task.",
+                    "removed_count": len(issues),
+                    "hint": ("The generated content did not contain enough verified career information. Add "
+                             "education, technical skills, certifications, projects or experience to your "
+                             "Career Profile and try again."),
                 },
             )
         if issues:
             logger.info("fact guard removed %s unsupported items", len(issues))
+
+        return {
+            "payload": payload,
+            "issues": issues,
+            "result": result,
+            "template": template,
+            "prompt_version": prompt.version,
+            "job_id": job_id,
+            "elapsed_ms": int((time.perf_counter() - started) * 1000),
+        }
+
+    async def generate(self, user_id: str, profile, request: ResumeGenerateRequest) -> GeneratedResume:
+        produced = await self.produce(user_id, profile, request)
+        return await self.persist(user_id, profile, request, produced)
+
+    async def persist(self, user_id: str, profile, request: ResumeGenerateRequest,
+                      produced: dict) -> GeneratedResume:
+        payload = produced["payload"]
+        result = produced["result"]
+        template = produced["template"]
+        issues = produced["issues"]
+        job_id = produced["job_id"]
 
         version = (await self.session.execute(
             select(func.count(GeneratedResume.id)).where(GeneratedResume.user_id == user_id)
@@ -143,7 +188,7 @@ class ResumeGenerationService:
             role_type=request.role_type,
             provider_key=result.provider_key,
             model_id=result.model,
-            prompt_version=prompt.version,
+            prompt_version=produced["prompt_version"],
             content=payload,
             version=version,
             status="completed",
@@ -170,8 +215,8 @@ class ResumeGenerationService:
 
         await record_generation(
             self.session, user_id=user_id, asset_type="resume", asset_id=row.id, task="resume",
-            provider_key=result.provider_key, model_id=result.model, prompt_version=prompt.version,
-            latency_ms=int((time.perf_counter() - started) * 1000),
+            provider_key=result.provider_key, model_id=result.model, prompt_version=produced["prompt_version"],
+            latency_ms=produced["elapsed_ms"],
             prompt_tokens=result.response.usage.prompt_tokens,
             completion_tokens=result.response.usage.completion_tokens,
         )

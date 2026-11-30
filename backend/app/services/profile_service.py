@@ -76,14 +76,32 @@ async def restore_version(db: AsyncSession, user_id: str, version_id: str) -> Ca
     data = CareerProfileCreate(
         **{k: getattr(source, k) for k in (
             "full_name", "email", "phone", "location", "linkedin", "github", "portfolio_url",
-            "social_links", "headline", "summary", "technical_skills", "soft_skills",
-            "achievements", "target_roles", "experience_level")},
+            "social_links", "headline", "summary", "career_objective", "technical_skills", "soft_skills",
+            "achievements", "workshops_presentations", "extracurricular", "target_roles", "experience_level")},
         education=[_education_payload(e) for e in source.education],
         experiences=[_experience_payload(x) for x in source.experiences],
         projects=[_project_payload(p) for p in source.projects],
         certifications=[_certification_payload(c) for c in source.certifications],
     )
     return await save_profile(db, user_id, data)
+
+
+def profile_to_create_payload(profile) -> "CareerProfileCreate":
+    """Snapshot a stored profile as a create payload (used for new versions)."""
+    from app.schemas.profile import (
+        CareerProfileCreate, CertificationBase, EducationBase, ExperienceBase, ProjectBase,
+    )
+
+    return CareerProfileCreate(
+        **{k: getattr(profile, k) for k in (
+            "full_name", "email", "phone", "location", "linkedin", "github", "portfolio_url",
+            "social_links", "headline", "summary", "career_objective", "technical_skills", "soft_skills",
+            "achievements", "workshops_presentations", "extracurricular", "target_roles", "experience_level")},
+        education=[EducationBase(**_education_payload(e)) for e in profile.education],
+        experiences=[ExperienceBase(**_experience_payload(x)) for x in profile.experiences],
+        projects=[ProjectBase(**_project_payload(p)) for p in profile.projects],
+        certifications=[CertificationBase(**_certification_payload(c)) for c in profile.certifications],
+    )
 
 
 async def delete_profiles(db: AsyncSession, user_id: str) -> None:
@@ -106,7 +124,7 @@ def _experience_payload(row: Experience) -> dict:
 
 def _project_payload(row: Project) -> dict:
     return {k: getattr(row, k) for k in (
-        "name", "description", "highlights", "technologies", "link", "start_date", "end_date")}
+        "name", "role", "description", "highlights", "technologies", "link", "start_date", "end_date")}
 
 
 def _certification_payload(row: Certification) -> dict:

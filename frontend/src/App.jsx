@@ -7,9 +7,11 @@ import Register from "./pages/Register.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import CareerProfile from "./pages/CareerProfile.jsx";
 import ResumeBuilder from "./pages/ResumeBuilder.jsx";
+import ResumeGuide from "./pages/ResumeGuide.jsx";
 import CoverLetter from "./pages/CoverLetter.jsx";
 import PortfolioBuilder from "./pages/PortfolioBuilder.jsx";
 import JobAnalyzer from "./pages/JobAnalyzer.jsx";
+import Emails from "./pages/Emails.jsx";
 import ProviderSettings from "./pages/ProviderSettings.jsx";
 import Documents from "./pages/Documents.jsx";
 import Settings from "./pages/Settings.jsx";
@@ -41,10 +43,12 @@ export default function App() {
       >
         <Route index element={<Dashboard />} />
         <Route path="/profile" element={<CareerProfile />} />
+        <Route path="/resume-guide" element={<ResumeGuide />} />
         <Route path="/resume" element={<ResumeBuilder />} />
         <Route path="/cover-letter" element={<CoverLetter />} />
         <Route path="/portfolio" element={<PortfolioBuilder />} />
         <Route path="/jobs" element={<JobAnalyzer />} />
+        <Route path="/emails" element={<Emails />} />
         <Route path="/providers" element={<ProviderSettings />} />
         <Route path="/documents" element={<Documents />} />
         <Route path="/settings" element={<Settings />} />

@@ -6,7 +6,8 @@ import FileDropzone from "../components/FileDropzone.jsx";
 
 const EMPTY = {
   full_name: "", email: "", phone: "", location: "", linkedin: "", github: "", portfolio_url: "",
-  headline: "", summary: "", technical_skills: [], soft_skills: [], achievements: [], target_roles: [],
+  headline: "", summary: "", career_objective: "", technical_skills: [], soft_skills: [], achievements: [],
+  workshops_presentations: [], extracurricular: [], target_roles: [],
   experience_level: "experienced", education: [], experiences: [], projects: [], certifications: [],
 };
 
@@ -176,6 +177,7 @@ export default function CareerProfile() {
             <Field label="Location"><input className="input" value={form.location || ""} onChange={(e) => set("location", e.target.value)} /></Field>
             <Field label="LinkedIn"><input className="input" value={form.linkedin || ""} onChange={(e) => set("linkedin", e.target.value)} /></Field>
             <Field label="GitHub"><input className="input" value={form.github || ""} onChange={(e) => set("github", e.target.value)} /></Field>
+            <Field label="Portfolio URL"><input className="input" value={form.portfolio_url || ""} onChange={(e) => set("portfolio_url", e.target.value)} /></Field>
             <Field label="Professional headline"><input className="input" value={form.headline || ""} onChange={(e) => set("headline", e.target.value)} /></Field>
             <Field label="Experience level">
               <select className="input" value={form.experience_level || "experienced"} onChange={(e) => set("experience_level", e.target.value)}>
@@ -183,6 +185,11 @@ export default function CareerProfile() {
                 <option value="experienced">Experienced</option>
               </select>
             </Field>
+            <div className="md:col-span-2">
+              <Field label="Career objective (optional, especially for freshers)">
+                <textarea className="input min-h-[75px]" value={form.career_objective || ""} onChange={(e) => set("career_objective", e.target.value)} />
+              </Field>
+            </div>
             <div className="md:col-span-2">
               <Field label="Professional summary">
                 <textarea className="input min-h-[100px]" value={form.summary || ""} onChange={(e) => set("summary", e.target.value)} />
@@ -204,9 +211,18 @@ export default function CareerProfile() {
             <Field label="Soft skills">
               <input className="input" value={(form.soft_skills || []).join(", ")} onChange={(e) => set("soft_skills", csv(e.target.value))} />
             </Field>
-            <Field label="Achievements" hint="One per line.">
+            <Field label="Achievements" hint="One per line — academic awards, certifications highlights and competition results.">
               <textarea className="input min-h-[80px]" value={(form.achievements || []).join("\n")}
                 onChange={(e) => set("achievements", e.target.value.split("\n").map((s) => s.trim()).filter(Boolean))} />
+            </Field>
+            <Field label="Workshops and presentations" hint="One per line — workshops, paper presentations, poster presentations and project exhibitions.">
+              <textarea className="input min-h-[80px]" value={(form.workshops_presentations || []).join("\n")}
+                onChange={(e) => set("workshops_presentations", e.target.value.split("\n").map((s) => s.trim()).filter(Boolean))} />
+            </Field>
+            <Field label="Extracurricular activities"
+              hint="One per line — sports, cultural events, volunteering, hosting. Appears as its own resume section.">
+              <textarea className="input min-h-[80px]" value={(form.extracurricular || []).join("\n")}
+                onChange={(e) => set("extracurricular", e.target.value.split("\n").map((s) => s.trim()).filter(Boolean))} />
             </Field>
           </div>
         )}
@@ -224,16 +240,30 @@ export default function CareerProfile() {
                   <Field label="Company"><input className="input" value={item.company || ""} onChange={(e) => updateList("experiences", index, "company", e.target.value)} /></Field>
                   <Field label="Start"><input className="input" value={item.start_date || ""} onChange={(e) => updateList("experiences", index, "start_date", e.target.value)} /></Field>
                   <Field label="End"><input className="input" value={item.end_date || ""} onChange={(e) => updateList("experiences", index, "end_date", e.target.value)} /></Field>
+                  <Field label="Location"><input className="input" value={item.location || ""} onChange={(e) => updateList("experiences", index, "location", e.target.value)} /></Field>
+                  <Field label="Currently working here">
+                    <input type="checkbox" checked={Boolean(item.is_current)} onChange={(e) => updateList("experiences", index, "is_current", e.target.checked)} />
+                  </Field>
                   <Field label="Type">
                     <select className="input" value={item.kind || "work"} onChange={(e) => updateList("experiences", index, "kind", e.target.value)}>
-                      <option value="work">Work</option>
-                      <option value="internship">Internship</option>
+                      <option value="work">Full-time / work</option>
+                      <option value="internship">Internship (unspecified)</option>
+                      <option value="paid_internship">Paid internship</option>
+                      <option value="unpaid_internship">Unpaid internship</option>
+                      <option value="ppo_internship">PPO / pre-placement internship</option>
+                      <option value="training">Training / structured learning</option>
+                      <option value="project_based">Project-based / live project</option>
                     </select>
                   </Field>
                   <Field label="Technologies" hint="Comma separated.">
                     <input className="input" value={(item.technologies || []).join(", ")}
                       onChange={(e) => updateList("experiences", index, "technologies", csv(e.target.value))} />
                   </Field>
+                  <div className="md:col-span-2">
+                    <Field label="Description / responsibilities">
+                      <textarea className="input min-h-[70px]" value={item.description || ""} onChange={(e) => updateList("experiences", index, "description", e.target.value)} />
+                    </Field>
+                  </div>
                   <div className="md:col-span-2">
                     <Field label="Highlights" hint="One achievement per line. Include real metrics only.">
                       <textarea className="input min-h-[80px]" value={(item.highlights || []).join("\n")}
@@ -260,9 +290,11 @@ export default function CareerProfile() {
                     <div className="grid gap-3 md:grid-cols-2">
                       <Field label="Institution"><input className="input" value={item.institution || ""} onChange={(e) => updateList("education", index, "institution", e.target.value)} /></Field>
                       <Field label="Degree"><input className="input" value={item.degree || ""} onChange={(e) => updateList("education", index, "degree", e.target.value)} /></Field>
+                      <Field label="Field of study"><input className="input" value={item.field_of_study || ""} onChange={(e) => updateList("education", index, "field_of_study", e.target.value)} /></Field>
                       <Field label="Start"><input className="input" value={item.start_date || ""} onChange={(e) => updateList("education", index, "start_date", e.target.value)} /></Field>
                       <Field label="End"><input className="input" value={item.end_date || ""} onChange={(e) => updateList("education", index, "end_date", e.target.value)} /></Field>
                       <Field label="Grade"><input className="input" value={item.grade || ""} onChange={(e) => updateList("education", index, "grade", e.target.value)} /></Field>
+                      <Field label="Location"><input className="input" value={item.location || ""} onChange={(e) => updateList("education", index, "location", e.target.value)} /></Field>
                     </div>
                     <button type="button" className="btn-danger mt-3" onClick={() => removeItem("education", index)}><Trash2 className="h-4 w-4" /></button>
                   </div>
@@ -280,6 +312,9 @@ export default function CareerProfile() {
                   <div key={index} className="rounded-lg border border-slate-200 p-4">
                     <div className="grid gap-3 md:grid-cols-2">
                       <Field label="Name"><input className="input" value={item.name || ""} onChange={(e) => updateList("projects", index, "name", e.target.value)} /></Field>
+                      <Field label="Your role (individual / team contribution)"><input className="input" value={item.role || ""} onChange={(e) => updateList("projects", index, "role", e.target.value)} /></Field>
+                      <Field label="Start date"><input className="input" value={item.start_date || ""} onChange={(e) => updateList("projects", index, "start_date", e.target.value)} /></Field>
+                      <Field label="End date"><input className="input" value={item.end_date || ""} onChange={(e) => updateList("projects", index, "end_date", e.target.value)} /></Field>
                       <Field label="Link"><input className="input" value={item.link || ""} onChange={(e) => updateList("projects", index, "link", e.target.value)} /></Field>
                       <div className="md:col-span-2">
                         <Field label="Description"><textarea className="input" value={item.description || ""} onChange={(e) => updateList("projects", index, "description", e.target.value)} /></Field>

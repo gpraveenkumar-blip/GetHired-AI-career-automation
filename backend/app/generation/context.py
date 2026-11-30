@@ -14,14 +14,23 @@ def _clip(value: Any, limit: int = MAX_FIELD) -> str:
 def profile_to_dict(profile) -> Dict[str, Any]:
     return {
         "full_name": profile.full_name,
+        "email": profile.email,
+        "phone": profile.phone,
         "headline": profile.headline,
         "summary": _clip(profile.summary, 2000),
+        "career_objective": _clip(getattr(profile, "career_objective", None), 1200),
         "location": profile.location,
+        "linkedin": profile.linkedin,
+        "github": profile.github,
+        "portfolio_url": profile.portfolio_url,
+        "social_links": dict(profile.social_links or {}),
         "experience_level": profile.experience_level,
         "technical_skills": list(profile.technical_skills or []),
         "soft_skills": list(profile.soft_skills or []),
         "target_roles": list(profile.target_roles or []),
         "achievements": list(profile.achievements or [])[:10],
+        "workshops_presentations": list(getattr(profile, "workshops_presentations", None) or [])[:10],
+        "extracurricular": list(getattr(profile, "extracurricular", None) or [])[:8],
         "education": [
             {
                 "institution": e.institution, "degree": e.degree, "field": e.field_of_study,
@@ -41,9 +50,10 @@ def profile_to_dict(profile) -> Dict[str, Any]:
         ],
         "projects": [
             {
-                "name": p.name, "description": _clip(p.description),
+                "name": p.name, "role": getattr(p, "role", None), "description": _clip(p.description),
                 "highlights": [h for h in (p.highlights or []) if h][:6],
                 "technologies": list(p.technologies or []), "link": p.link,
+                "start_date": p.start_date, "end_date": p.end_date,
             }
             for p in (profile.projects or [])
         ],

@@ -42,16 +42,31 @@ class NullTolerantModel(BaseModel):
         return value
 
 
+class ResumePersonalInformation(NullTolerantModel):
+    full_name: str = ""
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    location: Optional[str] = None
+    linkedin: Optional[str] = None
+    github: Optional[str] = None
+    portfolio: Optional[str] = None
+
+
 class ResumeExperienceBlock(NullTolerantModel):
     company: str = ""
     title: str = ""
+    employment_type: Optional[str] = None
     dates: str = ""
     bullets: List[str] = Field(default_factory=list)
 
 
 class ResumeProjectBlock(NullTolerantModel):
     name: str = ""
+    description: Optional[str] = None
+    role: Optional[str] = None
+    duration: Optional[str] = None
     technologies: List[str] = Field(default_factory=list)
+    link: Optional[str] = None
     bullets: List[str] = Field(default_factory=list)
 
 
@@ -63,15 +78,22 @@ class ResumeEducationBlock(NullTolerantModel):
 
 
 class ResumeContent(NullTolerantModel):
+    personal_information: ResumePersonalInformation = Field(default_factory=ResumePersonalInformation)
     headline: str = ""
+    objective: Optional[str] = None
     summary: str = ""
+    # `skills` is retained for compatibility with resume.v3 consumers.
     skills: List[str] = Field(default_factory=list)
+    technical_skills: List[str] = Field(default_factory=list)
+    soft_skills: List[str] = Field(default_factory=list)
     experience: List[ResumeExperienceBlock] = Field(default_factory=list)
     projects: List[ResumeProjectBlock] = Field(default_factory=list)
     education: List[ResumeEducationBlock] = Field(default_factory=list)
     certifications: List[str] = Field(default_factory=list)
     keywords_used: List[str] = Field(default_factory=list)
     achievements: List[str] = Field(default_factory=list)
+    workshops_presentations: List[str] = Field(default_factory=list)
+    extracurricular: List[str] = Field(default_factory=list)
 
 
 class ResumeGenerateRequest(BaseModel):
@@ -175,7 +197,8 @@ class PortfolioRead(BaseModel):
 class JobAnalyzeRequest(BaseModel):
     job_title: Optional[str] = None
     company: Optional[str] = None
-    description: str = Field(min_length=30, max_length=30000)
+    description: str = Field(default="", max_length=30000)
+    document_id: Optional[str] = None
     job_description_id: Optional[str] = None
     save: bool = True
 

@@ -40,7 +40,7 @@ def _profile():
 
 def test_template_catalogue_and_fallback():
     keys = [t["key"] for t in list_templates()]
-    assert keys == ["classic", "compact", "modern"]
+    assert keys == ["classic", "compact", "modern", "academic", "technical", "elegant"]
     assert get_template("nonsense").key == "classic"
     assert get_template(None).key == "classic"
 
@@ -70,13 +70,18 @@ def test_both_formats_render_for_every_template(tmp_path):
 
 def test_fact_guard_normalises_units():
     profile = SimpleNamespace(
-        technical_skills=["Python"], soft_skills=[], experiences=[], projects=[],
+        technical_skills=["Python"], soft_skills=[],
+        experiences=[SimpleNamespace(kind="work", company="Acme", title="Engineer", location=None,
+                                     start_date="2022", end_date="Present", is_current=True,
+                                     description=None, highlights=["Handled 10k requests per day."],
+                                     technologies=["Python"])],
+        projects=[],
         headline="Engineer", summary="Handled 10k requests per day.", achievements=[],
         education=[], certifications=[], full_name="T", email=None, phone=None, location=None,
         linkedin=None, github=None, portfolio_url=None, social_links={},
         experience_level="experienced", target_roles=[],
     )
-    content = {"experience": [{"company": "", "title": "Engineer",
+    content = {"experience": [{"company": "Acme", "title": "Engineer",
                                "bullets": ["Handled 10,000 requests per day.",
                                            "Cut cost by 999% for 42 clients."]}],
                "projects": [], "skills": ["Python"], "achievements": []}
@@ -90,7 +95,8 @@ def test_fact_guard_normalises_units():
 async def test_templates_endpoint(client, auth):
     response = await client.get("/api/v1/resumes/templates", headers=auth)
     assert response.status_code == 200
-    assert [t["key"] for t in response.json()] == ["classic", "compact", "modern"]
+    assert [t["key"] for t in response.json()] == [
+        "classic", "compact", "modern", "academic", "technical", "elegant"]
 
 
 async def test_generate_with_explicit_template(client, auth, profile, mock_provider):

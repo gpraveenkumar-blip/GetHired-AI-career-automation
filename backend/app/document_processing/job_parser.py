@@ -18,6 +18,19 @@ RESPONSIBILITY_HEADINGS = re.compile(
 )
 BULLET_RE = re.compile(r"^\s*[•\-\*\u2022]\s*")
 
+SOFT_SKILLS = (
+    "communication", "teamwork", "collaboration", "leadership", "problem solving",
+    "problem-solving", "adaptability", "time management", "ownership", "mentoring",
+    "stakeholder management", "presentation", "analytical thinking", "attention to detail",
+    "critical thinking", "creativity", "interpersonal",
+)
+EDUCATION_RE = re.compile(
+    r"b\.?tech|b\.?e\b|bachelor|master|m\.?tech|b\.?sc|m\.?sc|mba|degree|graduat|phd", re.I)
+YEARS_RE = re.compile(r"\d+\s*\+?\s*(?:-\s*\d+\s*)?years?", re.I)
+PREFERRED_RE = re.compile(r"preferred|nice to have|bonus|advantage|plus\b", re.I)
+PREFERRED_HEADINGS = re.compile(
+    r"^(preferred(?: qualifications)?|nice to have|good to have|bonus(?: points)?)\s*:?\s*$", re.I)
+
 SENIORITY_HINTS = [
     ("intern", "intern"), ("fresher", "entry"), ("junior", "junior"), ("entry level", "entry"),
     ("mid-level", "mid"), ("senior", "senior"), ("staff", "staff"), ("principal", "principal"),
@@ -94,12 +107,24 @@ def heuristic_job_analysis(text: str, title: Optional[str] = None,
     if title:
         summary = f"{title}" + (f" at {company}" if company else "") + (f" — {summary}" if summary and summary.lower() != title.lower() else "")
 
+    preferred_lines = dedupe(_bullets_under(text, PREFERRED_HEADINGS)
+                             + [line for line in requirements if PREFERRED_RE.search(line)])
+    mandatory_lines = [line for line in requirements if not PREFERRED_RE.search(line)]
+
     preferred: List[str] = []
-    for line in requirements:
-        if re.search(r"nice to have|preferred|bonus|plus", line, re.I):
-            preferred.extend([k for k in keywords if k in line.lower()])
+    for line in preferred_lines:
+        preferred.extend([k for k in keywords if k in line.lower()])
     preferred = dedupe(preferred)
     required = [k for k in required if k not in preferred]
+
+    technical = dedupe([k for k in keywords if k in TECH_VOCAB or any(k in t for t in TECH_VOCAB)])
+    soft = dedupe([skill for skill in SOFT_SKILLS
+                   if re.search(rf"(?<![a-z]){re.escape(skill)}(?![a-z])", text, re.I)])
+    education_lines = dedupe([line for line in [*requirements, *responsibilities]
+                              if EDUCATION_RE.search(line)])[:4]
+    experience_lines = dedupe([line for line in requirements if YEARS_RE.search(line)])[:4]
+    if not experience_lines and experience_requirements:
+        experience_lines = [experience_requirements]
 
     return {
         "role_summary": summary[:600],
@@ -109,7 +134,13 @@ def heuristic_job_analysis(text: str, title: Optional[str] = None,
         "experience_requirements": experience_requirements,
         "keywords": keywords,
         "seniority": seniority,
-        "education_requirements": None,
+        "education_requirements": education_lines[0] if education_lines else None,
+        "mandatory_requirements": dedupe(mandatory_lines)[:8],
+        "preferred_requirements": dedupe(preferred_lines)[:8],
+        "technical_skills": technical[:15],
+        "soft_skills": soft[:10],
+        "education": education_lines,
+        "experience": experience_lines,
     }
 
 

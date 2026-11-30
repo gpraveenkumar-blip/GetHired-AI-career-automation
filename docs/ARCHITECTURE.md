@@ -97,3 +97,32 @@ ModelRouter.run(): assert_model_allowed -> quota_tracker.check -> provider -> re
   `QUOTA_RETRY_MAX_SECONDS` before the chain falls through.
 - `X-Routed-Via` from FreeLLMAPI is preserved in `LLMResponse.raw` and surfaced on
   `RouteResult.routed_via`, so you can see which upstream actually answered.
+
+
+## Job-targeted resume workflow
+
+```
+POST /api/v1/jobs/analyze (pasted description or uploaded document_id)
+  -> JobAnalyzer -> stored JobDescription.analysis
+  -> /jobs/match, /jobs/gap-plan and /jobs/requirements
+
+POST /api/v1/resumes/tailor/plan
+  -> ResumeGenerationService.produce (no resume saved)
+  -> TailoringProposal with source profile version and proposed sections
+  -> frontend review/edit/approve/reject
+  -> POST /api/v1/resumes/tailor/{proposal_id}/approve
+  -> factual validation -> persist a separate resume version
+
+POST /api/v1/ats/score or /api/v1/ats/compare
+  -> resolve the same job analysis
+  -> deterministic ATS compatibility evaluation
+  -> weighted score, gaps and original-vs-tailored comparison
+```
+
+The ATS score weights keyword alignment (25), skills (20), experience (15), education (10),
+projects/achievements (10), formatting (10), contact completeness (5) and readability (5).
+It is a GetHired estimate, not an employer ATS score or a shortlisting prediction.
+
+Email templates supplied with the project are maintained in `app/prompts/email/templates.py`.
+The PDF template, DOCX template and text editor all use the same subject/body content; export
+formatting is handled by `/api/v1/emails/export`.

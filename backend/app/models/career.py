@@ -27,9 +27,12 @@ class CareerProfile(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     headline: Mapped[Optional[str]] = mapped_column(String(250))
     summary: Mapped[Optional[str]] = mapped_column(Text)
+    career_objective: Mapped[Optional[str]] = mapped_column(Text)
     technical_skills: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
     soft_skills: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
     achievements: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    workshops_presentations: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
+    extracurricular: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
     target_roles: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
     experience_level: Mapped[Optional[str]] = mapped_column(String(30))  # fresher | experienced
 
@@ -95,6 +98,7 @@ class Project(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         ForeignKey("career_profiles.id", ondelete="CASCADE"), index=True, nullable=False
     )
     name: Mapped[str] = mapped_column(String(250), nullable=False)
+    role: Mapped[Optional[str]] = mapped_column(String(160))
     description: Mapped[Optional[str]] = mapped_column(Text)
     highlights: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
     technologies: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)

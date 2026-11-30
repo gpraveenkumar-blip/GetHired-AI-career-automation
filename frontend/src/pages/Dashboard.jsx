@@ -25,7 +25,8 @@ export default function Dashboard() {
   const actions = [
     { title: "Import your resume", text: "Upload a PDF or DOCX and confirm the extracted fields.", to: "/profile", cta: "Open profile" },
     { title: "Connect an AI provider", text: "OpenAI, Gemini, Groq, Ollama — or any custom endpoint.", to: "/providers", cta: "Add provider" },
-    { title: "Tailor a resume", text: "Paste a job description and generate a matched version.", to: "/resume", cta: "Build resume" },
+    { title: "Learn ATS resume writing", text: "Follow the resume-writing guide based on your classroom notes.", to: "/resume-guide", cta: "Open guide" },
+  { title: "Tailor a resume", text: "Paste a job description and review a matched version before saving.", to: "/resume", cta: "Build resume" },
     { title: "Analyse a job", text: "See required skills, gaps and transparent match scoring.", to: "/jobs", cta: "Analyse job" },
   ];
 

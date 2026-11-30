@@ -79,7 +79,12 @@ def normalize_extraction(raw: Dict[str, Any], text: str) -> ExtractedResume:
         title = clean_str(item.get("title"), 250)
         if not company and not title:
             continue
-        kind = "internship" if str(item.get("kind", "")).lower().startswith("intern") else "work"
+        raw_kind = str(item.get("kind", "work")).strip().lower().replace(" ", "_").replace("-", "_")
+        supported_kinds = {"work", "internship", "paid_internship", "unpaid_internship",
+                           "ppo_internship", "training", "project_based"}
+        kind = raw_kind if raw_kind in supported_kinds else (
+            "internship" if raw_kind.startswith("intern") else "work"
+        )
         highlights = dedupe([clean_str(h, 400) or "" for h in (item.get("highlights") or [])])
         experiences.append({
             "kind": kind,
@@ -103,6 +108,7 @@ def normalize_extraction(raw: Dict[str, Any], text: str) -> ExtractedResume:
             continue
         projects.append({
             "name": name,
+            "role": clean_str(item.get("role"), 160),
             "description": clean_str(item.get("description"), 2000),
             "highlights": dedupe([clean_str(h, 400) or "" for h in (item.get("highlights") or [])]),
             "technologies": dedupe([clean_str(t, 60) or "" for t in (item.get("technologies") or [])]),
@@ -148,6 +154,7 @@ def normalize_extraction(raw: Dict[str, Any], text: str) -> ExtractedResume:
         portfolio_url=links["portfolio_url"],
         headline=clean_str(data.get("headline"), 250),
         summary=clean_str(data.get("summary"), 3000),
+        career_objective=clean_str(data.get("career_objective"), 2000),
         technical_skills=verified_skills,
         soft_skills=dedupe([clean_str(s, 60) or "" for s in (data.get("soft_skills") or [])], lowercase=True),
         education=education,
@@ -155,6 +162,8 @@ def normalize_extraction(raw: Dict[str, Any], text: str) -> ExtractedResume:
         projects=projects,
         certifications=certifications,
         achievements=dedupe([clean_str(a, 300) or "" for a in (data.get("achievements") or [])]),
+        workshops_presentations=dedupe([clean_str(a, 300) or "" for a in (data.get("workshops_presentations") or [])]),
+        extracurricular=dedupe([clean_str(a, 300) or "" for a in (data.get("extracurricular") or [])]),
         target_roles=dedupe([clean_str(r, 120) or "" for r in (data.get("target_roles") or [])]),
         experience_level=level,
         confidence=compute_confidence(data, education, experiences, projects, verified_skills),

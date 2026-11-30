@@ -30,6 +30,7 @@ services:
 
   backend:
     build: ./backend
+    restart: unless-stopped
     env_file:
       - ./backend/.env
     environment:
@@ -52,7 +53,8 @@ services:
 
   worker:
     build: ./backend
-    command: ["arq", "app.tasks.worker.WorkerSettings"]
+    restart: unless-stopped
+    command: ["/app/docker-worker.sh"]
     env_file:
       - ./backend/.env
     environment:

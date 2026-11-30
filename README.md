@@ -1,14 +1,12 @@
 # GetHired
 
-**One Profile. Three Career Assets. Better Opportunities.**
+**One Verified Profile. ATS-Ready Resumes. Better Job Applications.**
 
 GetHired turns a single verified career profile into an ATS-ready resume, a tailored cover
 letter and a portfolio website — using **any** AI provider: cloud, local or a custom endpoint
 you configure yourself.
 
-This is a working application, not a prototype: a FastAPI backend with a provider-agnostic LLM
-engine, document processing, structured generation with a fact guard, PDF/DOCX/HTML rendering,
-background tasks, encrypted credentials and a React dashboard that talks to the real API.
+This is an existing working application that has been extended incrementally: a FastAPI backend with a provider-agnostic LLM engine, document processing, structured generation with a fact guard, PDF/DOCX/HTML rendering, approval-gated resume tailoring, deterministic ATS compatibility scoring, encrypted credentials and a React dashboard connected to the real API.
 
 ---
 
@@ -19,11 +17,13 @@ background tasks, encrypted credentials and a React dashboard that talks to the 
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 (async), Alembic, PostgreSQL |
 | LLM layer | 18 provider adapters behind one interface, capability detection, fallback, structured output |
 | Documents | PDF (PyMuPDF), DOCX (python-docx), TXT, validation, hashing, dedupe |
-| Generation | Resume, cover letter, portfolio, job analysis — every output schema-validated and fact-checked |
+| Generation | Resume, cover letter, portfolio, job analysis, tailored resume proposals and editable application emails |
+| ATS & tailoring | Job-description skills analysis, gap plans, approval-gated resume tailoring, deterministic ATS score and original-vs-tailored comparison |
+| Resume content | Fresher objectives, experienced summaries, technical/soft skills, classified internship types, project roles/dates, workshops and extracurricular activities |
 | Rendering | ReportLab (PDF), python-docx (DOCX), trusted HTML templates (portfolio) |
 | Background | ARQ + Redis worker, or eager in-process mode for single-node deployments |
 | Frontend | React 18, Vite, Tailwind, Framer Motion, Lucide — real API calls, no mocks |
-| Tests | 84 pytest tests (mocked provider transports, no network required) |
+| Tests | pytest suite covering API, services, schemas, providers and generation (mocked provider transports where configured) |
 
 ### Supported providers
 
@@ -37,10 +37,12 @@ response JSON path, model list and capabilities are all configurable).
 
 ## 2. Architecture
 
+The existing React application also includes a Resume Writing Guide (`/resume-guide`) based on the supplied classroom notes. It covers resume sections, education order, technical/soft skills, internship classification, projects, achievements, certifications, workshops, presentations and extracurricular activities.
+
 ```
 backend/app/
   api/v1/            HTTP surface (auth, providers, models, settings, profile, upload,
-                     documents, resumes, cover-letters, portfolios, jobs, history, health)
+                     documents, resumes, cover-letters, portfolios, jobs, emails, ats, history, health)
   core/              config, JWT + password security, Fernet credential encryption,
                      error model, logging with redaction, rate limiting
   database/          async engine/session, declarative base
@@ -56,7 +58,7 @@ backend/app/
   prompts/           resume/ cover_letter/ portfolio/ job_analysis/ extraction/ validation/
   generation/        resume_pipeline cover_letter_pipeline portfolio_pipeline
                      matching fact_guard context renderers/*
-  services/          profile_service document_service history
+  services/          profile_service document_service history tailoring email_service ats_service ats_score
   tasks/             queue (eager | arq), handlers, worker
   utils/             URL guard (SSRF protection)
 ```
@@ -96,7 +98,7 @@ fallback disabled the primary provider's error is returned as-is.
 
 ### Anti-fabrication
 
-1. Prompts forbid invented facts and are versioned (`resume.v3`, `cover_letter.v2`, …).
+1. Prompts forbid invented facts and are versioned (`resume.v4`, `cover_letter.v2`, …).
 2. Output is validated against a Pydantic model.
 3. A deterministic **fact guard** removes bullets containing numbers absent from the profile,
    drops skills the profile does not list, and drops roles/projects that do not exist.
@@ -154,7 +156,7 @@ SQLite run: `DATABASE_URL=sqlite+aiosqlite:///./gethired.db`.
 
 ---
 
-## 5. API surface (48 routes)
+## 5. API surface
 
 | Group | Endpoints |
 |---|---|
@@ -164,9 +166,11 @@ SQLite run: `DATABASE_URL=sqlite+aiosqlite:///./gethired.db`.
 | AI settings | `GET/PUT /settings/ai`, `PUT /settings/ai/tasks/{task}` |
 | Profile | `POST/GET/PUT/DELETE /profile`, `GET /profile/versions`, `POST /profile/versions/{id}/restore`, `GET /profile/export`, `POST /profile/import` |
 | Upload | `POST /upload/resume`, `POST /upload/job-description`, `POST /upload/text`, `GET /upload/{id}/status` |
-| Generation | `POST /resumes/generate`, `GET /resumes`, `GET /resumes/{id}`, `GET /resumes/{id}/download`, `DELETE /resumes/{id}` (+ cover-letters, portfolios with `/preview` and `/download`) |
-| Jobs | `POST /jobs`, `GET /jobs`, `POST /jobs/analyze`, `POST /jobs/match`, `GET/DELETE /jobs/{id}` |
-| Documents | `GET /documents`, `GET /documents/{id}`, `GET /documents/{id}/download`, `DELETE /documents/{id}` |
+| Generation | `POST /resumes/generate`, `GET /resumes`, `GET /resumes/templates`, `GET /resumes/{id}`, `GET /resumes/{id}/download`, `DELETE /resumes/{id}`; approval-gated tailoring via `/resumes/tailor/plan` and `/resumes/tailor/{proposal_id}/approve` or `/reject` |
+| Jobs | `POST /jobs/analyze` (pasted text or uploaded `document_id`), `/jobs/match`, `/jobs/gap-plan`, `/jobs/gap-plan/apply`, `/jobs/requirements`, plus saved job CRUD |
+| ATS | `POST /ats/score` and `POST /ats/compare` for estimated scoring and original-vs-tailored comparison |
+| Email | `GET /emails/templates`, `POST /emails/generate`, `POST /emails/export` (PDF/DOCX) |
+| Upload & documents | `POST /upload/resume`, `/upload/job-description`, `/upload/text`; document list, status, download and delete endpoints |
 | Ops | `GET /health`, `GET /health/providers`, `GET /history` |
 
 Errors are consistent:
@@ -204,12 +208,11 @@ cd gethired\backend
 pytest -q
 ```
 
-84 tests cover: auth and token handling, encryption + key rotation, provider CRUD, credential
+The test suite covers auth and token handling, encryption + key rotation, provider CRUD, credential
 replacement/deletion, model discovery, local and cloud adapters over mocked HTTP transports,
-routing and fallback (enabled/disabled/auth-failure), structured-output parsing and validation,
-PDF/DOCX parsing, upload validation and dedupe, extraction normalisation, profile versioning,
-resume/cover-letter/portfolio generation, PDF/DOCX/ZIP export, job analysis and matching,
-background tasks, user isolation and rate limiting.
+routing and fallback, structured-output parsing and validation, PDF/DOCX parsing, upload validation
+and deduplication, extraction normalisation, profile versioning, resume/cover-letter/portfolio
+generation, document export, job analysis and matching, background tasks, user isolation and rate limiting.
 
 Real-API integration tests are optional: add a provider through the UI and use the same
 endpoints — the test suite itself never needs network access.
@@ -228,7 +231,38 @@ endpoints — the test suite itself never needs network access.
 - Storage is local disk by default (`STORAGE_DIR`); mount a volume in production or swap
   `document_service`/renderers for object storage.
 
-## 9. Free-only mode
+## 9. Running the whole stack with Docker
+
+```powershell
+Copy-Item backend\.env.example backend\.env    # then set SECRET_KEY and ENCRYPTION_KEY
+docker compose up --build -d
+docker compose ps
+```
+
+| URL | Service |
+|---|---|
+| http://localhost:5173 | React UI (nginx) |
+| http://localhost:8000/docs | API documentation |
+| http://localhost:8000/api/v1/health | health check |
+
+Both app containers wait for their dependency before starting (the API for
+PostgreSQL, the worker for Redis) and carry `restart: unless-stopped`, so a slow
+database start no longer crashes them.
+
+**If the containers cannot resolve each other** (`Name or service not known` for
+`db`, or a timeout to `redis:6379`), that is Docker's embedded DNS, not the app:
+
+```powershell
+docker compose config | Select-String "DATABASE_URL|REDIS_URL"   # expect @db:5432 and redis://redis
+docker compose run --rm --no-deps backend python -c "import socket; print(socket.gethostbyname('db'))"
+docker compose down; docker network prune -f; docker compose up -d
+wsl --shutdown    # then restart Docker Desktop
+```
+
+A VPN on the host is the usual cause. Docker Desktop -> Settings -> Docker Engine
+with `"dns": ["8.8.8.8", "1.1.1.1"]` fixes it permanently.
+
+## 10. Free-only mode
 
 GetHired can run entirely on free tiers. One env var controls which provider
 serves which task:
@@ -262,10 +296,12 @@ then point `FREELLMAPI_BASE_URL` at it (`http://host.docker.internal:3001/v1`
 from Docker). Free tiers have no SLA and some log prompts, so treat this mode as
 a development and demo configuration.
 
-## 10. Deliberate limits
+## 11. Deliberate limits
 
-- No ATS score or shortlisting prediction: matching is an explainable keyword/requirement overlap.
-- No scraping of job boards; you paste or upload the posting.
+- ATS compatibility scoring is a transparent, deterministic estimate based on the documented 100-point model. It is not an employer ATS result and does not predict shortlisting or interviews.
+- No scraping of job boards; you paste or upload the posting. PDF/DOCX job-description uploads are parsed and linked to the saved analysis.
+- The three supplied course email templates (experienced application, fresher application and interview follow-up) are editable and exportable as TXT, PDF or DOCX.
+- Tailoring is approval-gated: users review and edit proposed summary, objective, skills and experience/project bullets before a separate resume version is saved. Original uploads are retained.
 - Structured extraction always keeps a deterministic parser, so resume import works with zero AI
   providers configured — but *generation* requires a provider and never fakes output.
 - Single-tenant style accounts: no teams, billing or email verification yet.

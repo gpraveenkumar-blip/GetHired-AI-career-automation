@@ -142,18 +142,42 @@ EXTRACTION_PAYLOAD: Dict[str, Any] = {
 
 
 def _payload_for(request: LLMRequest) -> Dict[str, Any]:
-    text = " ".join(m.content for m in request.messages).lower()
-    if "cover letter" in text or "cover_letter" in text:
+    """Route the canned payload by the system prompt of the module under test.
+
+    The schema never reaches the message list (it travels in request metadata),
+    and user prompts repeat words like "resume document", so the system prompt
+    is the only reliable discriminator.
+    """
+    system = next((m.content for m in request.messages if m.role == "system"), "")
+    full = " ".join(m.content for m in request.messages).lower()
+    text = (system or full).lower()
+
+    if "resume-writing engine" in text or "analyse job descriptions" in text:
+        return JOB_ANALYSIS_PAYLOAD if "analyse job descriptions" in text else RESUME_PAYLOAD
+    if "cover letters" in text or "cover letter" in text:
         return COVER_LETTER_PAYLOAD
-    if "portfolio" in text:
+    if "portfolio website" in text or "portfolio" in text:
         return PORTFOLIO_PAYLOAD
-    if "analyse job descriptions" in text:
-        return JOB_ANALYSIS_PAYLOAD
-    if "resume document" in text:
+    if "extract structured data from resumes" in text or "extract" in text:
         return EXTRACTION_PAYLOAD
-    if "target job" in text or "resume writer" in text:
+    if "job-application email" in text or "email template" in text:
+        payload = dict(EMAIL_PAYLOAD)
+        if "follow-up" in full or "follow_up" in full:
+            payload["subject"] = "Follow-Up: Interview for Generative AI Engineer at Digitals AI"
+            payload["body"] = ("Dear Priya Sharma,\n\nThank you for the interview for the Generative AI "
+                               "Engineer role at Digitals AI. I remain very interested.\n\nWarm regards,")
+        return payload
+    if "resume" in text:
         return RESUME_PAYLOAD
     return JOB_ANALYSIS_PAYLOAD
+
+
+EMAIL_PAYLOAD = {
+    "subject": "Application for Backend Engineer at Northwind",
+    "body": ("Dear Hiring Manager,\n\nI am writing to apply for the Backend Engineer role at Northwind. "
+             "My work on FastAPI services and provider-agnostic routing maps directly to your platform.\n\n"
+             "Warm regards,\nG Praveen Kumar"),
+}
 
 
 class MockProvider(BaseProvider):
