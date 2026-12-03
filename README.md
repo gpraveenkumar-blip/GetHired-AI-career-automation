@@ -259,6 +259,11 @@ docker compose down; docker network prune -f; docker compose up -d
 wsl --shutdown    # then restart Docker Desktop
 ```
 
+**`host not found in upstream "backend"`** — nginx started before the API container
+existed. The shipped `frontend/nginx.conf` resolves the upstream at request time via
+Docker's DNS and `docker-compose.yml` waits for a healthy backend, so this should not
+happen; if you see it on an old image, rebuild: `docker compose up --build -d frontend`.
+
 A VPN on the host is the usual cause. Docker Desktop -> Settings -> Docker Engine
 with `"dns": ["8.8.8.8", "1.1.1.1"]` fixes it permanently.
 

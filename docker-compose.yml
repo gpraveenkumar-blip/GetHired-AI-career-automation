@@ -78,8 +78,10 @@ services:
       context: ./frontend
       args:
         VITE_API_URL: /api/v1
+    restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "5173:80"
 
